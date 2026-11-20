@@ -33,6 +33,12 @@ def test_test_runs_pytest_by_default():
     assert run_task(tasks.test)[0][0] == "uv run pytest --color=yes"
 
 
+def test_test_passes_extra_args_through():
+    ctx = RecordingContext()
+    tasks.test(ctx, skip_header=True, args="-rs")
+    assert ctx.commands[0][0] == "uv run pytest --color=yes -rs"
+
+
 def test_test_command_is_configurable():
     ctx = RecordingContext()
     ctx.config.minchin_tasks = {"test_command": "battlestation test app --noinput"}
