@@ -1,6 +1,9 @@
 Changelog
 =========
 
+- :feature:`-` add ``sort_imports()``, which prefers ruff over isort for
+  import sorting when ruff is configured for the project, else it uses isort;
+  only one tool runs, and neither formats code (c.f. ``minchin.releaser`` #42)
 - :release:`1.2.0 <2026-10-22>`
 - :feature:`1` allow a custom test command via ``minchin_tasks.test_command``
   in ``invoke.yaml``

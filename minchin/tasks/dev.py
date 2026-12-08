@@ -6,17 +6,24 @@ Uses ``uv run`` under the hood by default, or ``pip-tools`` on "legacy" setups.
 from __future__ import annotations
 
 from pathlib import Path
+import re
+import shlex
+import subprocess
 import sys
+import textwrap
 
 import colorama
 from invoke.tasks import task
 
-from minchin.text import title
+try:
+    from minchin.text import Answers, get_terminal_size, query_yes_quit, title
+except ImportError:  # vendored as `_vendor/text.py` next to this module
+    from ..text import Answers, get_terminal_size, query_yes_quit, title
 
 from ._run import utf8_run
 from .constants import RESET_COLOR, WARNING_COLOR
 
-__all__ = ["check", "format_code", "lint", "test", "update", "upgrade"]
+__all__ = ["check", "format_code", "lint", "sort_imports", "test", "update", "upgrade"]
 
 DEFAULT_TEST_COMMAND = "pytest"
 
@@ -63,6 +70,99 @@ def _uses_black() -> bool:
 def _run_prefix() -> str:
     # run uv projects using `uv`
     return "uv run " if _uses_uv() else ""
+
+
+def _ruff_configured() -> bool:
+    """Is ruff configured for this project?"""
+    if any(Path(name).is_file() for name in ("ruff.toml", ".ruff.toml")):
+        return True
+    pyproject = Path("pyproject.toml")
+    if not pyproject.is_file():
+        return False
+    text = pyproject.read_text(encoding="utf-8")
+    # The same style of check as `_uses_black()` above, but anchored to the start
+    # of a line so that a commented-out table doesn't count; parsing properly
+    # would need `tomllib` (Python 3.11+), which this package does not require
+    return re.search(r"^\s*\[tool\.ruff", text, flags=re.MULTILINE) is not None
+
+
+def _warn(message: str) -> None:
+    """Print a `[WARN]` message, wrapped to the terminal."""
+    print(
+        textwrap.fill(
+            f"[{WARNING_COLOR}WARN{RESET_COLOR}] {message}",
+            width=get_terminal_size().columns - 1,
+            subsequent_indent=" " * 7,
+        )
+    )
+
+
+SORTERS = ("auto", "isort", "ruff")
+
+
+def sort_imports(ctx, paths, *, sorter: str = "auto", color: bool = True) -> None:
+    """Sort the imports in these files with ruff when configured, else isort.
+
+    Exactly one of the two tools runs, and only on import blocks: no other code
+    is reformatted here. `sorter` forces a tool ("auto" picks by configuration);
+    an unknown value warns and behaves as "auto".
+    """
+    if (candidate := str(sorter).strip().lower()) in SORTERS:
+        sorter = candidate
+    else:
+        _warn(
+            f"Unknown import-sort tool `{sorter}`; valid values are "
+            f"{', '.join(SORTERS)}. Falling back to `auto`."
+        )
+        sorter = "auto"
+
+    if sorter == "auto":
+        sorter = "ruff" if _ruff_configured() else "isort"
+
+    if sorter == "ruff":
+        # `python -m ruff` rather than the bare command: it only needs ruff
+        # importable by this interpreter. `--select I` sorts imports while still
+        # honouring the project's ruff configuration (`[tool.ruff.lint.isort]`,
+        # excludes, per-file ignores).
+        # Invoke hands its command to a shell, so it has to be a string; quote it
+        # for that shell, or a path containing spaces is split up and nothing gets
+        # sorted (a plain join fails outright on Windows' `cmd.exe`).
+        argv = [sys.executable, "-m", "ruff", "check", "--select", "I", "--fix", *paths]
+        command = (
+            subprocess.list2cmdline(argv)
+            if sys.platform == "win32"
+            else shlex.join(argv)
+        )
+        result = utf8_run(
+            ctx,
+            command,
+            env={"FORCE_COLOR": "1"} if color else {},  # works for ruff
+            pty=False,
+            warn=True,
+        )
+        if not result.ok:
+            if "No module named" in (result.stderr or ""):
+                raise SystemExit(
+                    "`ruff` is configured for this project but could not be "
+                    "imported; run `pip install ruff`"
+                )
+            _warn("ruff reported errors while sorting imports.")
+            ans = query_yes_quit(" " * 7 + "Continue anyway or quit?", default="quit")
+            if ans == Answers.QUIT:
+                sys.exit(1)
+        return
+
+    try:
+        import isort
+    except ImportError as error:
+        raise SystemExit(
+            f"`isort` could not be imported ({error}); run `pip install isort`, "
+            "or configure ruff for this project"
+        ) from error
+    for path in paths:
+        isort.file(path)
+        print(".", end="")
+    print(" Done!")
 
 
 @task(help={"color": "Colourize output (disable with `--no-color`)"})
