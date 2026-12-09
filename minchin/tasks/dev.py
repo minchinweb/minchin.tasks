@@ -65,6 +65,14 @@ def _run_prefix() -> str:
     return "uv run " if _uses_uv() else ""
 
 
+def _config_setting(ctx, key, default=None):
+    """Get a ``minchin_tasks`` setting from the config file (e.g. `invoke.yaml`)."""
+    # `Context` proxies its config as attributes, so a section missing from the
+    # config file raises rather than returning None; check both levels.
+    section = getattr(ctx, "minchin_tasks", None)
+    return getattr(section, key, default) if section is not None else default
+
+
 @task(help={"color": "Colourize output (disable with `--no-color`)"})
 def update(ctx, color=True, skip_header=False):
     """Refresh the requirements with the current versions.
@@ -90,9 +98,10 @@ def update(ctx, color=True, skip_header=False):
 @task(
     iterable=["extra"],
     help={
-        "extra": "Also install this requirements set, e.g. `dev` ("
-        "pip-tools projects only)",
-        "all_": "Install every compiled requirements file (pip-tools only)",
+        "extra": "Also install this optional dependency (uv) or requirements set"
+        "(pip-tools), e.g. `docs`; repeatable",
+        "all_": "Install every extra (uv), or every compiled requirements file"
+        "(pip-tools)",
         "dry_run": "Show what would change without installing anything",
         "color": "Colourize output (disable with `--no-color`)",
     },
@@ -103,6 +112,10 @@ def upgrade(ctx, extra=None, all_=False, color=True, dry_run=False, skip_header=
     Runs `uv sync`, or `python -m piptools sync` (so we can also upgrade
     pip-tools) on the main compiled pip-tools file plus any sets named with
     `--extra` (or all of them with `--all`).
+
+    On uv projects, `--extra NAME` maps to `uv sync --extra`, and `--all` to
+    `uv sync --all-extras`. With neither given, the extras listed under
+    `minchin_tasks.extras` in the config file are installed (uv only).
 
     Use `--dry-run` to check first.
     """
@@ -117,7 +130,21 @@ def upgrade(ctx, extra=None, all_=False, color=True, dry_run=False, skip_header=
     if _uses_uv():
         env = {"FORCE_COLOR": "1"} if color else {}  # for uv
 
-        utf8_run(ctx, f"uv sync{flag}", pty=False, env=env)
+        # `--extra NAME` (repeatable) maps straight onto uv; unknown names are
+        # rejected by uv itself. With neither flag, fall back to the configured
+        # default extras. `--all-extras` covers every extra and wins over both.
+        if all_:
+            extras = " --all-extras"
+        else:
+            names = list(extra or [])
+            if not names:
+                configured = _config_setting(ctx, "extras", []) or []
+                if isinstance(configured, str):  # a bare string means one extra
+                    configured = [configured]
+                names = list(configured)
+            extras = "".join(f" --extra {name}" for name in dict.fromkeys(names))
+
+        utf8_run(ctx, f"uv sync{extras}{flag}", pty=False, env=env)
         return
     available = _compiled_requirements()
     if not available:

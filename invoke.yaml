@@ -17,3 +17,5 @@ releaser:
       - setuptools
 minchin_tasks:
   test_command: none  # defaults to pytest
+  # uv projects only: extras installed by default on `upgrade`, e.g. [docs, dev]
+  extras: []

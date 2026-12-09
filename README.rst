@@ -15,7 +15,11 @@ In your ``tasks.py`` (import each for clarity)::
 This gives you:
 
 - ``invoke update`` -- update requirements to the current versions
-- ``invoke upgrade`` -- install the locked requirements
+- ``invoke upgrade`` -- install the locked requirements. On uv projects,
+  ``--extra NAME`` (repeatable) installs an optional dependency and ``--all``
+  installs every one of them; with neither given, ``minchin_tasks.extras`` from
+  ``invoke.yaml`` is used. uv can't make an extra the default, so it has to be
+  requested each time.
 - ``invoke lint`` -- report only format check, including ``pyproject.toml``
 - ``invoke format`` -- fix formatting issues
 - ``invoke test`` -- runs ``pytest`` by default, or the command set in
@@ -32,3 +36,4 @@ Sample ``invoke.yaml`` configuration::
   # invoke.yaml
   minchin_tasks:
     test_command: uv run battlestation test app --keepdb --noinput --color=always
+    extras: [docs]  # uv projects only: default `--extra` names for `upgrade`

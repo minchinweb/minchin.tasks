@@ -1,6 +1,8 @@
 Changelog
 =========
 
+- :feature:`2` pass ``--extra`` / ``--all-extras`` through to ``uv sync``, with
+  defaults from ``minchin_tasks.extras`` in ``invoke.yaml``
 - :release:`1.2.0 <2026-10-22>`
 - :feature:`1` allow a custom test command via ``minchin_tasks.test_command``
   in ``invoke.yaml``

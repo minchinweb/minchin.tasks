@@ -29,6 +29,39 @@ def test_update_and_upgrade_mirror_apt():
     assert run_task(tasks.upgrade)[0][0] == "uv sync"
 
 
+def test_upgrade_passes_extras_through_to_uv_sync():
+    ctx = RecordingContext()
+    tasks.upgrade(ctx, extra=["docs", "dev"], skip_header=True)
+    assert ctx.commands[0][0] == "uv sync --extra docs --extra dev"
+
+
+def test_upgrade_all_maps_to_all_extras_for_uv():
+    ctx = RecordingContext()
+    tasks.upgrade(ctx, all_=True, skip_header=True)
+    assert ctx.commands[0][0] == "uv sync --all-extras"
+
+
+def test_upgrade_falls_back_to_configured_default_extras():
+    ctx = RecordingContext()
+    ctx.config.minchin_tasks = {"extras": ["docs", "dev"]}
+    tasks.upgrade(ctx, skip_header=True)
+    assert ctx.commands[0][0] == "uv sync --extra docs --extra dev"
+
+
+def test_configured_default_extras_may_be_a_bare_string():
+    ctx = RecordingContext()
+    ctx.config.minchin_tasks = {"extras": "docs"}
+    tasks.upgrade(ctx, skip_header=True)
+    assert ctx.commands[0][0] == "uv sync --extra docs"
+
+
+def test_cli_extras_win_over_configured_defaults():
+    ctx = RecordingContext()
+    ctx.config.minchin_tasks = {"extras": ["docs"]}
+    tasks.upgrade(ctx, extra=["tools"], skip_header=True)
+    assert ctx.commands[0][0] == "uv sync --extra tools"
+
+
 def test_test_runs_pytest_by_default():
     assert run_task(tasks.test)[0][0] == "uv run pytest --color=yes"
 
