@@ -236,7 +236,8 @@ def test_test_command_is_configurable():
     assert ctx.commands[0][0] == "battlestation test app --noinput"
 
 
-def test_lint_changes_nothing_and_checks_pyproject():
+def test_lint_changes_nothing_and_checks_pyproject(project):
+    write_config(project)  # ruff, without `[tool.black]`
     commands = [c for c, _ in run_task(tasks.lint)]
     assert commands == [
         "uv run ruff check",
@@ -246,7 +247,8 @@ def test_lint_changes_nothing_and_checks_pyproject():
     ]
 
 
-def test_format_still_formats_when_lint_fixes_fail():
+def test_format_still_formats_when_lint_fixes_fail(project):
+    write_config(project)  # ruff, without `[tool.black]`
     commands = run_task(tasks.format_code)
     assert commands[0][0].rstrip() == "uv run ruff check --fix"
     assert commands[0][1]["warn"] is True

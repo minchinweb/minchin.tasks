@@ -959,6 +959,8 @@ dev = [
     { name = "pytest", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
     { name = "ruff" },
     { name = "taplo" },
+    { name = "validate-pyproject", version = "0.26", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
+    { name = "validate-pyproject", version = "0.27", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
 ]
 release = [
     { name = "minchin-releaser", version = "0.9.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
@@ -981,6 +983,7 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.14" },
     { name = "taplo" },
+    { name = "validate-pyproject", specifier = ">=0.24" },
 ]
 release = [{ name = "minchin-releaser", specifier = ">=0.9.6" }]
 
