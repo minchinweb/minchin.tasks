@@ -5,7 +5,7 @@ from __future__ import annotations
 import colorama
 
 __title__ = "minchin.tasks"
-__version__ = "1.3.0"
+__version__ = "1.3.1-dev"
 __description__ = "Minchin.Tasks is a collection of development related invoke tasks."
 __author__ = "William Minchin"
 __email__ = "w_minchin@hotmail.com"
