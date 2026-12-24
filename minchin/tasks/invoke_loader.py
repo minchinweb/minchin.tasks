@@ -19,9 +19,9 @@ from invoke.collection import Collection
 from invoke.util import yaml
 from minchin.text import warn
 
-if sys.version_info >= (3, 11):
+try:
     import tomllib
-else:
+except ImportError:  # Python < 3.11
     import tomli as tomllib
 
 __all__ = ["namespace"]

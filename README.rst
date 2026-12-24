@@ -25,7 +25,7 @@ This gives you:
 - ``invoke update`` -- update the defined requirements to the current versions
 - ``invoke upgrade`` -- install the locked requirements. Use ``--extra NAME``
   (repeatable) to also include an optional dependency group or use ``--all``.
-  Provide a default with the configuration key ``minchin_tasks.uv_extras``
+  Provide a default with the configuration key ``minchin_tasks.dependency_extras``
 - ``invoke lint`` -- report only format check, including ``pyproject.toml``
 - ``invoke format`` -- fix formatting issues
 - ``invoke test`` -- runs ``pytest`` by default, or the command set in
@@ -78,3 +78,23 @@ Nested settings can be written as dotted keys, e.g. for ``minchin.releaser``::
   [tool.invoke.releaser]
   module_name = "minchin.example"
   extra_packages.test = ["invoke", "setuptools"]
+
+
+All Configuration Options
++++++++++++++++++++++++++
+
+::
+
+  # pyproject.toml
+
+  [tool.invoke.minchin_tasks]
+  # command for `invoke test`, run as written (default: `pytest`)
+  test_command = "uv run pytest --cov"
+  # extras for `invoke upgrade` when `--extra` isn't given (a string is one extra)
+  dependency_extras = ["dev", "docs"]
+  # which tool `sort_imports()` uses: "auto", "isort" or "ruff" (default: "auto")
+  import_sorter = "isort"
+
+  [tool.invoke.releaser]
+  # used by `invoke test` when `minchin_tasks.test_command` is unset
+  test_command = "uv run pytest"

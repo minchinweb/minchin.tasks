@@ -6,19 +6,26 @@ Uses ``uv run`` under the hood by default, or ``pip-tools`` on "legacy" setups.
 from __future__ import annotations
 
 from pathlib import Path
+import shlex
+import subprocess
 import sys
 
 import colorama
 from invoke.tasks import task
 
-from minchin.text import title, warn
+from minchin.text import Answers, query_yes_quit, title, warn
 
 from ._run import utf8_run
-from .constants import RESET_COLOR, WARNING_COLOR
+
+try:
+    import tomllib
+except ImportError:  # Python < 3.11
+    import tomli as tomllib
 
 __all__ = ["check", "format_code", "lint", "test", "update", "upgrade"]
 
 DEFAULT_TEST_COMMAND = "pytest"
+IMPORT_SORTERS = ("auto", "isort", "ruff")
 
 
 def _uses_uv() -> bool:
@@ -50,14 +57,35 @@ def _compiled_requirements() -> dict[str, Path]:
     return found
 
 
-def _uses_black() -> bool:
-    # Black/isort config in `pyproject.toml` without a ruff config
+def _has_table(name: str) -> bool:
+    """Does `pyproject.toml` have a `[tool.<name>]` table (or a sub-table)?"""
+
     pyproject = Path("pyproject.toml")
     if not pyproject.is_file():
         return False
-    text = pyproject.read_text(encoding="utf-8")
-    legacy = "[tool.black]" in text or "[tool.isort]" in text
-    return legacy and "[tool.ruff" not in text
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    return name in data.get("tool", {})
+
+
+def _black_configured() -> bool:
+    """Is black configured for this project?
+
+    The style guide's standard: black formats, isort sorts, and ruff (if
+    configured) only checks a few rules.
+    """
+    return _has_table("black")
+
+
+def _isort_configured() -> bool:
+    """Is isort configured for this project?"""
+    return _has_table("isort") or Path(".isort.cfg").is_file()
+
+
+def _ruff_configured() -> bool:
+    """Is ruff configured for this project?"""
+    if any(Path(name).is_file() for name in ("ruff.toml", ".ruff.toml")):
+        return True
+    return _has_table("ruff")
 
 
 def _run_prefix() -> str:
@@ -79,6 +107,69 @@ def _default_extras(ctx) -> list[str]:
     if isinstance(configured, str):
         configured = [configured]
     return list(configured)
+
+
+
+
+
+def sort_imports(ctx, paths, *, import_sorter: str | None = None, color: bool = True) -> None:
+    """Sort the imports with isort, or ruff if only it is set up.
+
+    The `import_sorter` argument, else the configuration key
+    `minchin_tasks.import_sorter`, forces a tool ("auto" picks by
+    configuration); an unknown value warns and behaves as "auto".
+    """
+    if import_sorter is None:
+        import_sorter = _config_setting(ctx, "import_sorter", "auto")
+    if (candidate := str(import_sorter).strip().lower()) in IMPORT_SORTERS:
+        import_sorter = candidate
+    else:
+        warn(
+            f"Unknown import sorter `{import_sorter}`; valid values are "
+            f"{', '.join(IMPORT_SORTERS)}. Falling back to `auto`."
+        )
+        import_sorter = "auto"
+
+    if import_sorter == "auto":
+        import_sorter = "ruff" if _ruff_configured() and not _isort_configured() else "isort"
+
+    if import_sorter == "ruff":
+        argv = [sys.executable, "-m", "ruff", "check", "--select", "I", "--fix", *paths]
+        command = (
+            subprocess.list2cmdline(argv)
+            if sys.platform == "win32"
+            else shlex.join(argv)
+        )
+        result = utf8_run(
+            ctx,
+            command,
+            env={"FORCE_COLOR": "1"} if color else {},  # works for ruff
+            pty=False,
+            warn=True,
+        )
+        if not result.ok:
+            if "No module named" in (result.stderr or ""):
+                raise SystemExit(
+                    "`ruff` is configured for this project but could not be "
+                    "imported; run `pip install ruff`"
+                )
+            warn("`ruff` reported errors while sorting imports.")
+            ans = query_yes_quit(" " * 7 + "Continue anyway or quit?", default="quit")
+            if ans == Answers.QUIT:
+                sys.exit(1)
+        return
+
+    try:
+        import isort
+    except ImportError as error:
+        raise SystemExit(
+            f"`isort` could not be imported ({error}); run `pip install isort`, "
+            "or configure ruff for this project"
+        ) from error
+    for path in paths:
+        isort.file(path)
+        print(".", end="")
+    print(" Done!")
 
 
 @task(help={"color": "Colourize output (disable with `--no-color`)"})
@@ -173,19 +264,29 @@ def lint(ctx, color=True, skip_header=False):
         title("Check code formatting")
 
     prefix = _run_prefix()
-    if _uses_black():
-        utf8_run(ctx, f"{prefix}black --check .", pty=False)
-        utf8_run(ctx, f"{prefix}isort --check-only .", pty=False)
-        print(
-            "WARNING: pyproject.toml was not checked (validate-pyproject and "
-            "taplo only run for ruff projects); review it by hand.",
-            file=sys.stderr,
-        )
-        return
-
     # pass color through
     env = {"FORCE_COLOR": "1"} if color else {}  # works for ruff
     taplo_color_cli = " --colors always" if color else " --colors never"
+
+    if _black_configured():
+        utf8_run(ctx, f"{prefix}isort --check-only .", pty=False)
+        utf8_run(ctx, f"{prefix}black --check .", pty=False)
+        if _ruff_configured():
+            utf8_run(ctx, f"{prefix}ruff check", pty=False, env=env)
+        if not _uses_uv():
+            warn(
+                "pyproject.toml was not checked (validate-pyproject and "
+                "taplo only run for uv projects); review it by hand.",
+                file=sys.stderr,
+            )
+            return
+        utf8_run(ctx, "uv run validate-pyproject pyproject.toml", pty=False)
+        utf8_run(
+            ctx,
+            f"uv run taplo format{taplo_color_cli} --check pyproject.toml",
+            pty=False,
+        )
+        return
 
     utf8_run(ctx, "uv run ruff check", pty=False, env=env)
     utf8_run(ctx, "uv run ruff format --check", pty=False, env=env)
@@ -209,17 +310,31 @@ def format_code(ctx, unsafe_fixes=False, color=True, skip_header=False):
         colorama.init()
         title("Fix code formatting")
 
-    if _uses_black():
-        prefix = _run_prefix()
-        utf8_run(ctx, f"{prefix}isort .", pty=False)
-        utf8_run(ctx, f"{prefix}black .", pty=False)
-        return
-
     # unfixable problems exit non-zero; still format, `lint` reports them
     unsafe_fixes_cli = "--unsafe-fixes" if unsafe_fixes else ""
     # pass color through
     env = {"FORCE_COLOR": "1"} if color else {}  # works for ruff
     taplo_color_cli = "--colors always" if color else "--colors never"
+
+    if _black_configured():
+        prefix = _run_prefix()
+        # ruff first: it may add `from __future__ import annotations` (I002),
+        # which isort then sorts and black then formats
+        if _ruff_configured():
+            utf8_run(
+                ctx,
+                f"{prefix}ruff check --fix {unsafe_fixes_cli}",
+                pty=False,
+                warn=True,
+                env=env,
+            )
+        utf8_run(ctx, f"{prefix}isort .", pty=False)
+        utf8_run(ctx, f"{prefix}black .", pty=False)
+        if _uses_uv():
+            utf8_run(
+                ctx, f"uv run taplo format {taplo_color_cli} pyproject.toml", pty=False
+            )
+        return
 
     utf8_run(
         ctx,

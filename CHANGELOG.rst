@@ -8,6 +8,10 @@ Changelog
   ``invoke test --args=-rs``
 - :feature:`4` add ``namespace()``to allow Invoke
   configuration in ``pyproject.toml`` and convert this project to match
+- :support:`-` defaults to ``isort`` for import sorting and ``black`` for code
+  formatting, with ``ruff`` only applied for configured rules. Use an explicity
+  import sorter with the configuration key ``minchin_tasks.import_sorter``.
+  c.f. `minchin.releaser Issue #42`_
 - :release:`1.2.0 <2026-10-22>`
 - :feature:`1` allow a custom test command via ``minchin_tasks.test_command``
   in ``invoke.yaml``
@@ -22,4 +26,6 @@ Changelog
 - :feature:`-` First pass! Includes ``check`` (i.e. lint + format), ``lint``
   (don't change anything, just check), ``format`` (fix formatting issues),
   ``update`` (dependencies), ``upgrade`` (install updated dependency list), and
-  ``test``. 
+  ``test``.
+
+.. _minchin.releaser Issue #42: https://github.com/minchinweb/minchin.releaser/issues/42
