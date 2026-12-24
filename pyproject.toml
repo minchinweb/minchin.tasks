@@ -44,6 +44,8 @@ dependencies = [
   "minchin-text>=7.0.0",
   "taplo",
   "validate-pyproject",
+  # to read `pyproject.toml`; `tomllib` is built in from 3.11
+  "tomli >= 2.0.0; python_version < '3.11'",
 ]
 
 [project.urls]
@@ -141,6 +143,22 @@ section-order = [
 [tool.ruff.lint.isort.sections]
 "django" = ["django"]
 "pelican" = ["pelican"]
+
+[tool.invoke.minchin_tasks]
+test_command = "none" # defaults to pytest
+
+[tool.invoke.releaser]
+module_name = "minchin.tasks"
+pypi_name = "minchin.tasks"
+here = "."
+docs = "none"
+test = "minchin/tasks/tests"
+source = "minchin"
+changelog = "CHANGELOG.rst"
+version = "minchin/tasks/constants.py"
+test_command = "invoke test"
+version_bump = "none"
+extra_packages.test = ["invoke", "taplo", "validate-pyproject", "setuptools"]
 
 [tool.isort]
 # Only here because `minchin.releaser` calls the `isort` library directly

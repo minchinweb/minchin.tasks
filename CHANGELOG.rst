@@ -1,6 +1,8 @@
 Changelog
 =========
 
+- :feature:`4` add ``namespace()``to allow Invoke
+  configuration in ``pyproject.toml`` and convert this project to match
 - :release:`1.2.0 <2026-10-22>`
 - :feature:`1` allow a custom test command via ``minchin_tasks.test_command``
   in ``invoke.yaml``

@@ -29,5 +29,18 @@ from .constants import (  # noqa: F401
     __url__,
     __version__,
 )
+from .dev import check, format_code, lint, test, update, upgrade
+from .invoke_loader import namespace
+from .pelican import build as pelican_build
 
-__all__ = ["check", "format_code", "lint", "pelican_build", "test", "update", "upgrade"]
+__all__ = [
+    "check",
+    "format_code",
+    "lint",
+    "namespace",
+    "pelican_build",
+    "sort_imports",
+    "test",
+    "update",
+    "upgrade",
+]

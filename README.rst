@@ -1,25 +1,33 @@
 Minchin.Tasks
 =============
 
-Common development tasks for use with `Invoke <https://www.pyinvoke.org/>`_.
-Defaults to a ``uv`` and ``ruff`` setup, but should continue to work with
-``black``, ``isort``, and ``pip-tools``. Useful for applying my in-house Python
-style, see https://github.com/minchinweb/python-style-guide
+Common development tasks (and helper(s)) for use with `Invoke
+<https://www.pyinvoke.org/>`_. Defaults to a ``uv`` and ``ruff`` setup, but
+should continue to work with ``black``, ``isort``, and ``pip-tools``. Useful
+for applying my in-house Python style, see
+https://github.com/minchinweb/python-style-guide
 
 In your ``tasks.py`` (import each for clarity)::
 
     from minchin.tasks import check, format_code, lint, test, update, upgrade  # noqa: F401
     from minchin.tasks import pelican_build  # noqa: F401
+    from minchin.tasks import namespace # noqa: F401
+
+    # other invoke tasks
+
+    # after defining your tasks, to allow their configuration to be
+    # loaded from `pyproject.toml`
+    ns = namespace(__name__)
 
 
 This gives you:
 
-- ``invoke update`` -- update requirements to the current versions
+- ``invoke update`` -- update the defined requirements to the current versions
 - ``invoke upgrade`` -- install the locked requirements
 - ``invoke lint`` -- report only format check, including ``pyproject.toml``
 - ``invoke format`` -- fix formatting issues
 - ``invoke test`` -- runs ``pytest`` by default, or the command set in
-  ``minchin_tasks.test_command`` in ``invoke.yaml``. A custom command is run as
+  ``minchin_tasks.test_command`` (see below). A custom command is run as
   written: prefix it with ``uv run`` and add (no) color explicitly if needed.
   If unset, ``releaser.test_command`` is used, unless it starts with ``inv``
   (i.e. *invoke*).
@@ -27,8 +35,41 @@ This gives you:
 - ``invoke pelican-build`` -- build the local Pelican site
 
 
-Sample ``invoke.yaml`` configuration::
+Configuration
+-------------
+
+From ``pyproject.toml``, under ``[tool.invoke]`` (recommended)::
+
+  # pyproject.toml
+
+  [tool.invoke.minchin_tasks]
+  test_command = "uv run battlestation test app --keepdb --noinput --color=always"
+
+
+Or from ``invoke.yaml`` (for backwards compatibility)::
 
   # invoke.yaml
+
   minchin_tasks:
     test_command: uv run battlestation test app --keepdb --noinput --color=always
+
+
+Reading ``pyproject.toml`` requires a small helper to ``Invoke``::
+
+  # tasks.py
+
+  from minchin.tasks import namespace
+
+  # define, or import, your tasks
+
+  ns = namespace(__name__)
+
+This doesn't cover Invoke's own configuration. Keys in ``invoke.yaml`` win over ``pyproject.toml``.
+
+Nested settings can be written as dotted keys, e.g. for ``minchin.releaser``::
+
+  # pyproject.toml
+  
+  [tool.invoke.releaser]
+  module_name = "minchin.example"
+  extra_packages.test = ["invoke", "setuptools"]
