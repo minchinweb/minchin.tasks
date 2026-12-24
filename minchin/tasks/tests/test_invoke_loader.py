@@ -37,7 +37,7 @@ def project(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def invoke(cwd: Path, *args: str) -> str:
+def run_invoke(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Run the real `invoke` command, as that is what loads `tasks.py`."""
     result = subprocess.run(
         [sys.executable, "-X", "utf8", "-m", "invoke", *args],
@@ -46,7 +46,12 @@ def invoke(cwd: Path, *args: str) -> str:
         encoding="utf-8",
     )
     assert result.returncode == 0, result.stderr
-    return result.stdout
+    return result
+
+
+def invoke(cwd: Path, *args: str) -> str:
+    """Run `invoke`, for what it prints to stdout."""
+    return run_invoke(cwd, *args).stdout
 
 
 def test_reads_pyproject(project):
@@ -54,6 +59,19 @@ def test_reads_pyproject(project):
     output = invoke(project, "show")
     assert "command: from pyproject – ✓" in output
     assert "docs: none" in output
+
+
+def test_configures_invoke_itself(project):
+    (project / "pyproject.toml").write_text(
+        "[tool.invoke.run]\necho = true\n", encoding="utf-8"
+    )
+    (project / "tasks.py").write_text(
+        TASKS_PY.replace(
+            '    print("docs:"', '    ctx.run("echo hi")\n    print("docs:"'
+        ),
+        encoding="utf-8",
+    )
+    assert "echo hi" in invoke(project, "show")
 
 
 def test_found_from_a_subfolder(project):
@@ -78,6 +96,37 @@ def test_nothing_configured(project, pyproject):
     if pyproject is not None:
         (project / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     assert "command: None" in invoke(project, "show")
+
+
+@pytest.mark.parametrize("filename", ["invoke.yaml", "invoke.yml"])
+def test_warns_about_settings_left_in_yaml(project, filename):
+    (project / filename).write_text(
+        "releaser:\n  docs: none\ntasks:\n  dedupe: true\nother:\n  key: 1\n",
+        encoding="utf-8",
+    )
+    result = run_invoke(project, "show")
+    assert f"[WARN] `{filename}` still sets `releaser`, `other`" in result.stderr
+    assert "WARN" not in result.stdout
+
+
+def test_warning_can_be_turned_off(project):
+    (project / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    (project / "invoke.yaml").write_text("releaser:\n  docs: none\n", encoding="utf-8")
+    (project / "tasks.py").write_text(
+        TASKS_PY.replace("namespace(__name__)", "namespace(__name__, prefer_pyproject=False)"),
+        encoding="utf-8",
+    )
+    result = run_invoke(project, "show")
+    assert "WARN" not in result.stderr
+    assert "docs: none" in result.stdout
+
+
+@pytest.mark.parametrize("contents", [None, "", "tasks:\n  dedupe: true\n"])
+def test_no_warning_with_nothing_to_move(project, contents):
+    (project / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    if contents is not None:
+        (project / "invoke.yaml").write_text(contents, encoding="utf-8")
+    assert "WARN" not in run_invoke(project, "show").stderr
 
 
 def test_lists_the_tasks(project):

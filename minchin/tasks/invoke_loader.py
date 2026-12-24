@@ -16,6 +16,8 @@ from pathlib import Path
 import sys
 
 from invoke.collection import Collection
+from invoke.util import yaml
+from minchin.text import warn
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -25,21 +27,52 @@ else:
 __all__ = ["namespace"]
 
 
-def namespace(module_name: str) -> Collection:
+def _warn_about_yaml(folder: Path) -> None:
+    """Warn if the project's `invoke.yaml` still has settings to move.
+
+    That is all of them, except Invoke's own `tasks`: it reads those too early
+    for them to work from `pyproject.toml`.
+    """
+    for filename in ("invoke.yaml", "invoke.yml"):
+        path = folder / filename
+        if path.is_file():
+            break  # Invoke only reads the first one it finds
+    else:
+        return
+    # only the key names matter here, so don't fail on an odd encoding
+    data = yaml.safe_load(path.read_text(encoding="utf-8", errors="replace"))
+    if not isinstance(data, dict):
+        return
+    if found := [f"`{key}`" for key in data if key != "tasks"]:
+        # stderr, to keep it out of e.g. `invoke --list --list-format=json`
+        warn(
+            f"`{filename}` still sets {', '.join(found)}; suggest "
+            "moving to under `[tool.invoke]` in overriding "
+            '"pyproject.toml".',
+            file=sys.stderr,
+        )
+
+
+def namespace(module_name: str, prefer_pyproject: bool = True) -> Collection:
     """Shadows Invoke's collector, to allow configuration via `pyproject.toml`.
 
     Works on Invoke tasks (i.e. in `tasks.py`), but not for Invoke own
-    configuration. Defers to `invoke.yaml` (by key) if present.
+    configuration. Defers to `invoke.yaml` (by key) if present, unless
+    `warn_yaml` is false.
 
     Args:
         module_name: The calling module, i.e. `__name__`.
+        prefer_pyproject: Warn about settings left in `invoke.yaml`.
 
     Returns:
         The collection; Invoke looks for it under the name `ns`.
     """
     module = sys.modules[module_name]
     collection = Collection.from_module(module)
-    pyproject = Path(module.__file__).with_name("pyproject.toml")
+    folder = Path(module.__file__).parent
+    if prefer_pyproject:
+        _warn_about_yaml(folder)
+    pyproject = folder / "pyproject.toml"
     if pyproject.is_file():
         data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
         collection.configure(data.get("tool", {}).get("invoke", {}))

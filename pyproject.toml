@@ -41,7 +41,7 @@ dependencies = [
   "colorama>=0.4.6",
   "invoke >= 2.0.0",
   # for pyproject.toml format checks
-  "minchin-text>=7.0.0",
+  "minchin-text>=7.1.0",
   "taplo",
   "validate-pyproject",
   # to read `pyproject.toml`; `tomllib` is built in from 3.11

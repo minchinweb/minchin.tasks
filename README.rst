@@ -62,9 +62,12 @@ Reading ``pyproject.toml`` requires a small helper to ``Invoke``::
 
   # define, or import, your tasks
 
-  ns = namespace(__name__)
+  ns = namespace(__name__, prefer_pyproject=True)
 
-This doesn't cover Invoke's own configuration. Keys in ``invoke.yaml`` win over ``pyproject.toml``.
+``prefer_pyproject`` is optional, and defaults to ``True``. When on, it will
+encourage you to move your task configuration to ``pyproject.toml``. This
+doesn't cover Invoke's own configuration. Keys in ``invoke.yaml`` win over
+``pyproject.toml``.
 
 Nested settings can be written as dotted keys, e.g. for ``minchin.releaser``::
 
