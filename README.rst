@@ -23,7 +23,9 @@ In your ``tasks.py`` (import each for clarity)::
 This gives you:
 
 - ``invoke update`` -- update the defined requirements to the current versions
-- ``invoke upgrade`` -- install the locked requirements
+- ``invoke upgrade`` -- install the locked requirements. Use ``--extra NAME``
+  (repeatable) to also include an optional dependency group or use ``--all``.
+  Provide a default with the configuration key ``minchin_tasks.uv_extras``
 - ``invoke lint`` -- report only format check, including ``pyproject.toml``
 - ``invoke format`` -- fix formatting issues
 - ``invoke test`` -- runs ``pytest`` by default, or the command set in

@@ -1,6 +1,9 @@
 Changelog
 =========
 
+- :feature:`2` pass ``--extra`` / ``--all-extras`` to ``upgrade``, with
+  defaults from the configuration key ``minchin_tasks.dependency_extras``.
+  Works with both ``pip-tools`` and ``uv`` projects.
 - :feature:`-` pass extra arguments to the test command, e.g.
   ``invoke test --args=-rs``
 - :feature:`4` add ``namespace()``to allow Invoke
