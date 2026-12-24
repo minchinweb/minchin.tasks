@@ -57,9 +57,9 @@ def _warn_about_yaml(folder: Path) -> None:
 def namespace(module_name: str, prefer_pyproject: bool = True) -> Collection:
     """Shadows Invoke's collector, to allow configuration via `pyproject.toml`.
 
-    Works on Invoke tasks (i.e. in `tasks.py`), but not for Invoke own
-    configuration. Defers to `invoke.yaml` (by key) if present, unless
-    `warn_yaml` is false.
+    Works on Invoke tasks (i.e. in `tasks.py`), but not for Invoke's own
+    configuration. Keys in `invoke.yaml` (if present) still win over it;
+    `prefer_pyproject=False` only silences the warning about them.
 
     Args:
         module_name: The calling module, i.e. `__name__`.

@@ -1,16 +1,17 @@
 Changelog
 =========
 
+- :release:`1.3.0 <2026-12-23>`
 - :feature:`2` pass ``--extra`` / ``--all-extras`` to ``upgrade``, with
   defaults from the configuration key ``minchin_tasks.dependency_extras``.
   Works with both ``pip-tools`` and ``uv`` projects.
 - :feature:`-` pass extra arguments to the test command, e.g.
-  ``invoke test --args=-rs``
-- :feature:`4` add ``namespace()``to allow Invoke
-  configuration in ``pyproject.toml`` and convert this project to match
+  ``invoke test --args=-q``
+- :feature:`4` add ``namespace()`` to allow Invoke configuration in
+  ``pyproject.toml`` and convert this project to match
 - :support:`-` defaults to ``isort`` for import sorting and ``black`` for code
   formatting, with ``ruff`` only applied for configured rules. Use an explicity
-  import sorter with the configuration key ``minchin_tasks.import_sorter``.
+  set import sorter with the configuration key ``minchin_tasks.import_sorter``.
   c.f. `minchin.releaser Issue #42`_
 - :release:`1.2.0 <2026-10-22>`
 - :feature:`1` allow a custom test command via ``minchin_tasks.test_command``
