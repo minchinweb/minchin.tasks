@@ -1,6 +1,8 @@
 Changelog
 =========
 
+- :feature:`-` pass extra arguments to the test command, e.g.
+  ``invoke test --args=-rs``
 - :feature:`4` add ``namespace()``to allow Invoke
   configuration in ``pyproject.toml`` and convert this project to match
 - :release:`1.2.0 <2026-10-22>`

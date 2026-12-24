@@ -11,7 +11,7 @@ import sys
 import colorama
 from invoke.tasks import task
 
-from minchin.text import title
+from minchin.text import title, warn
 
 from ._run import utf8_run
 from .constants import RESET_COLOR, WARNING_COLOR
@@ -201,11 +201,17 @@ def format_code(ctx, unsafe_fixes=False, color=True, skip_header=False):
     utf8_run(ctx, f"uv run taplo format {taplo_color_cli} pyproject.toml", pty=False)
 
 
-@task(help={"color": "Colourize output (disable with `--no-color`)"})
-def test(ctx, color=True, skip_header=False):
+@task(
+    help={
+        "color": "Colourize output (disable with `--no-color`)",
+        "args": "Extra arguments for the test command, e.g. `--args=-q`",
+    }
+)
+def test(ctx, color=True, skip_header=False, args=""):
     """Run the test suite.
 
     Runs `pytest`, unless `tasks.test_command` is set (e.g. in `invoke.yaml`).
+    Extra arguments are appended to whichever command runs.
     """
     colorama.init()
 
@@ -222,11 +228,10 @@ def test(ctx, color=True, skip_header=False):
         else:
             if command.startswith(("inv ", "invoke ")):
                 command = DEFAULT_TEST_COMMAND
-                print(
-                    "[{}WARN{}] Cannot use `minchin.releaser`'s "  # noqa: UP032
-                    "`test_command` as it calls `invoke` (recursion is "
-                    "bad...). Defaulting to `{}`, consider setting "
-                    "`tasks.test_command`.".format(WARNING_COLOR, RESET_COLOR, command)
+                warn(
+                    "Cannot use `minchin.releaser`'s `test_command` "
+                    "as it calls `invoke` (recursion is bad...). Defaulting "
+                    f"to `{command}`, consider setting `tasks.test_command`."
                 )
     if (
         command is None
@@ -237,6 +242,8 @@ def test(ctx, color=True, skip_header=False):
             f"{_run_prefix()}{DEFAULT_TEST_COMMAND} "
             f"{'--color=yes' if color else '--color=no'}"
         )
+    if args:
+        command = f"{command} {args}"
 
     utf8_run(ctx, f"{command}", pty=False)
 
