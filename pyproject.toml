@@ -94,7 +94,7 @@ line-length = 88
 force-exclude = "/(_build|migrations)/"
 
 [tool.invoke.minchin_tasks]
-test_command = "none"  # defaults to pytest
+test_command = "none" # defaults to pytest
 
 [tool.invoke.releaser]
 module_name = "minchin.tasks"

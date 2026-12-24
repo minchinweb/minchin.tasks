@@ -1,3 +1,4 @@
+# Copyright (c) 2026 MinchinWeb
 """Common development tasks (lint, format, test, ...) to use from `invoke`.
 
 Uses ``uv run`` under the hood by default, or ``pip-tools`` on "legacy" setups.
@@ -109,10 +110,9 @@ def _default_extras(ctx) -> list[str]:
     return list(configured)
 
 
-
-
-
-def sort_imports(ctx, paths, *, import_sorter: str | None = None, color: bool = True) -> None:
+def sort_imports(
+    ctx, paths, *, import_sorter: str | None = None, color: bool = True
+) -> None:
     """Sort the imports with isort, or ruff if only it is set up.
 
     The `import_sorter` argument, else the configuration key
@@ -131,7 +131,9 @@ def sort_imports(ctx, paths, *, import_sorter: str | None = None, color: bool = 
         import_sorter = "auto"
 
     if import_sorter == "auto":
-        import_sorter = "ruff" if _ruff_configured() and not _isort_configured() else "isort"
+        import_sorter = (
+            "ruff" if _ruff_configured() and not _isort_configured() else "isort"
+        )
 
     if import_sorter == "ruff":
         argv = [sys.executable, "-m", "ruff", "check", "--select", "I", "--fix", *paths]
@@ -197,10 +199,14 @@ def update(ctx, color=True, skip_header=False):
 @task(
     iterable=["extra"],
     help={
-        "extra": "Also install this optional dependency (uv) or requirements "
-                 "set (pip-tools), e.g. `docs`; repeatable",
-        "all_": "Install every extra (uv), or every compiled requirements file "
-                "(pip-tools)",
+        "extra": (
+            "Also install this optional dependency (uv) or requirements set "
+            "(pip-tools), e.g. `docs`; repeatable"
+        ),
+        "all_": (
+            "Install every extra (uv), or every compiled requirements file "
+            "(pip-tools)"
+        ),
         "dry_run": "Show what would change without installing anything",
         "color": "Colourize output (disable with `--no-color`)",
     },

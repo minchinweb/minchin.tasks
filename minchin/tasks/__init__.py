@@ -17,9 +17,6 @@ The tasks themselves live in `minchin.tasks.dev`.
 
 from __future__ import annotations
 
-from minchin.tasks.dev import check, format_code, lint, test, update, upgrade
-from minchin.tasks.pelican import build as pelican_build
-
 from .constants import (  # noqa: F401
     __author__,
     __description__,
@@ -29,7 +26,7 @@ from .constants import (  # noqa: F401
     __url__,
     __version__,
 )
-from .dev import check, format_code, lint, test, update, upgrade
+from .dev import check, format_code, lint, sort_imports, test, update, upgrade
 from .invoke_loader import namespace
 from .pelican import build as pelican_build
 

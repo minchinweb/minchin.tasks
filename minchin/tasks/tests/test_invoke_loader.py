@@ -113,7 +113,9 @@ def test_warning_can_be_turned_off(project):
     (project / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
     (project / "invoke.yaml").write_text("releaser:\n  docs: none\n", encoding="utf-8")
     (project / "tasks.py").write_text(
-        TASKS_PY.replace("namespace(__name__)", "namespace(__name__, prefer_pyproject=False)"),
+        TASKS_PY.replace(
+            "namespace(__name__)", "namespace(__name__, prefer_pyproject=False)"
+        ),
         encoding="utf-8",
     )
     result = run_invoke(project, "show")

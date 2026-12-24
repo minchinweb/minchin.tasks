@@ -1,5 +1,7 @@
 # -*- coding: UTF-8 -*-
 
+from __future__ import annotations
+
 import colorama
 
 __title__ = "minchin.tasks"

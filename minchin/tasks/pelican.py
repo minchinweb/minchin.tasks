@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from invoke import task
 
 from ._run import utf8_run

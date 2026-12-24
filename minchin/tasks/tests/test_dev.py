@@ -1,9 +1,10 @@
+# Copyright (c) 2026 MinchinWeb
 """Tests for the shared development tasks."""
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 import sys
+from types import SimpleNamespace
 
 from invoke import Collection, Context
 import pytest
@@ -394,7 +395,9 @@ def test_argument_overrides_config_import_sorter(project, isort):
 def test_the_chosen_tool_is_matched_loosely(project):
     """No detection, case or padding ignored."""
     ctx = RecordingContext()
-    tasks.sort_imports(ctx, ["a.py"], import_sorter=" RuFF ")  # no config needed for this
+    tasks.sort_imports(
+        ctx, ["a.py"], import_sorter=" RuFF "
+    )  # no config needed for this
     assert "-m ruff" in ctx.commands[0][0]
     assert ctx.commands[0][0].endswith("ruff check --select I --fix a.py")
 
